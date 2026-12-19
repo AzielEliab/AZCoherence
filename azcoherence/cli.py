@@ -349,11 +349,17 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 banner = "Diagnostics http://{host}:{port}/"
                 retry = "azcoherence ui --port 8872"
+            from azcoherence.ui import cli_port_choice
+
+            port, fallback = cli_port_choice(args.port, 8871, argv=prepared)
             try:
-                serve(host=args.host, port=args.port, banner=banner)
+                serve(host=args.host, port=port, banner=banner, fallback=fallback)
             except OSError as exc:
                 if exc.errno == errno.EADDRINUSE:
-                    message = f"Port {args.port} is already in use."
+                    message = (
+                        f"Port {port} is already in use "
+                        "(by AZCoherence or another local app)."
+                    )
                 else:
                     message = f"Could not listen on port {args.port}."
                 return _fail(message, False, next_step=retry)
