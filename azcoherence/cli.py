@@ -28,6 +28,25 @@ from azcoherence.jsonio import load_json
 from azcoherence.present import ROOT_HELP, WELCOME, command_error, render, usage_error
 
 
+def port_number(value: str) -> int:
+    """argparse type for --port: a whole number from 0 to 65535 (0 = OS-picked free port).
+
+    Rejects out-of-range values up front with a usage error (exit 2) instead of
+    letting the bind fail later with OverflowError.
+    """
+    try:
+        port = int(value)
+    except (TypeError, ValueError):
+        raise argparse.ArgumentTypeError(
+            f"port must be a whole number from 0 to 65535 (got {value!r})"
+        ) from None
+    if not 0 <= port <= 65535:
+        raise argparse.ArgumentTypeError(
+            f"port must be a whole number from 0 to 65535 (got {port})"
+        )
+    return port
+
+
 class HumanParser(argparse.ArgumentParser):
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         self.azc_root = kwargs.pop("azc_root", False)
@@ -230,7 +249,7 @@ def build_parser() -> HumanParser:
         epilog="example:\n  azcoherence service\n",
     )
     service.add_argument("--host", default="127.0.0.1")
-    service.add_argument("--port", type=int, default=8871)
+    service.add_argument("--port", type=port_number, default=8871)
 
     ui = sub.add_parser(
         "ui",
@@ -239,7 +258,7 @@ def build_parser() -> HumanParser:
         epilog="example:\n  azcoherence ui\n",
     )
     ui.add_argument("--host", default="127.0.0.1")
-    ui.add_argument("--port", type=int, default=8871)
+    ui.add_argument("--port", type=port_number, default=8871)
     return p
 
 
